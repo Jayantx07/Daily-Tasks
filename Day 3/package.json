@@ -1,0 +1,10 @@
+{
+  "name": "day-3-mongodb-schema-indexes",
+  "version": "1.0.0",
+  "description": "MongoDB schema design, indexes, and edge case demonstration for Food Delivery Dashboard",
+  "main": "demo.js",
+  "scripts": {
+    "start": "node demo.js"
+  },
+  "dependencies": {}
+}
