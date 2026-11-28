@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coworking Room Scheduler - Day 5</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --sidebar-bg: #111827;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --danger: #ef4444;
+      --danger-bg: #451a1a;
+      --success: #10b981;
+      --success-bg: #064e3b;
+      --warning: #f59e0b;
+      --warning-bg: #78350f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .scheduler-app {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    .scheduler-header {
+      margin-bottom: 24px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .scheduler-header h2 {
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .scheduler-header p {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .status-feedback {
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .status-feedback.loading-state {
+      background-color: #1e3a8a;
+      border: 1px solid #3b82f6;
+      color: #bfdbfe;
+    }
+
+    .status-feedback.error-state {
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+      justify-content: space-between;
+    }
+
+    .status-feedback.success-state {
+      background-color: var(--success-bg);
+      border: 1px solid var(--success);
+      color: #a7f3d0;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .scheduler-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .scheduler-layout { grid-template-columns: 1fr; }
+    }
+
+    .scheduler-sidebar {
+      background-color: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .room-selector h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .room-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .room-pill {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .room-pill:hover {
+      border-color: var(--primary);
+    }
+
+    .room-pill.selected {
+      background-color: #1d4ed8;
+      border-color: var(--primary);
+    }
+
+    .room-pill-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .room-pill-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .room-pill.selected .room-pill-meta {
+      color: #bfdbfe;
+    }
+
+    .scheduler-main {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .room-overview-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .room-overview-banner h3 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .room-meta-pill {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .badge-available {
+      background: var(--success-bg);
+      color: #6ee7b7;
+      border: 1px solid var(--success);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-busy {
+      background: var(--warning-bg);
+      color: #fde68a;
+      border: 1px solid var(--warning);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .booking-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .booking-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .booking-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      border-radius: 8px;
+    }
+
+    .booking-time-badge {
+      background: #1e3a8a;
+      color: #93c5fd;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .booking-details {
+      flex: 1;
+      margin: 0 16px;
+    }
+
+    .booking-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .booking-user {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      background: var(--sidebar-bg);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    .empty-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state h4 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-primary.btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background-color: transparent;
+      color: #f87171;
+      border: 1px solid #7f1d1d;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .btn-danger:hover {
+      background-color: #7f1d1d;
+      color: #fff;
+    }
+
+    .btn-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-error {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    .form-group input, .time-field select {
+      width: 100%;
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .form-group input:focus, .time-field select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .timeslot-picker {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .time-field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function timeToMinutes(timeStr) {
+      const [hours, minutes] = timeStr.split(":").map(Number);
+      return hours * 60 + minutes;
+    }
+
+    function checkBookingConflict(newBooking, existingBookings) {
+      const newStart = timeToMinutes(newBooking.startTime);
+      const newEnd = timeToMinutes(newBooking.endTime);
+
+      if (newStart >= newEnd) {
+        return {
+          hasConflict: true,
+          reason: "Invalid time range: End time must be strictly after Start time."
+        };
+      }
+
+      const roomBookings = existingBookings.filter(
+        (b) => b.roomId === newBooking.roomId && b.id !== newBooking.id
+      );
+
+      for (const existing of roomBookings) {
+        const existingStart = timeToMinutes(existing.startTime);
+        const existingEnd = timeToMinutes(existing.endTime);
+        const isOverlapping = newStart < existingEnd && existingStart < newEnd;
+
+        if (isOverlapping) {
+          return {
+            hasConflict: true,
+            conflictingBooking: existing,
+            reason: `Overlap conflict: Time slot ${newBooking.startTime}–${newBooking.endTime} collides with existing booking "${existing.title}" by ${existing.bookedBy} (${existing.startTime}–${existing.endTime}).`
+          };
+        }
+      }
+
+      return { hasConflict: false };
+    }
+
+    function RoomSelector({ rooms, selectedRoomId, onSelectRoom }) {
+      return (
+        <div className="room-selector">
+          <div className="room-selector-header">
+            <h3>Coworking Spaces</h3>
+          </div>
+          <div className="room-pills">
+            {rooms.map((room) => {
+              const isSelected = room.id === selectedRoomId;
+              return (
+                <button
+                  key={room.id}
+                  type="button"
+                  className={`room-pill ${isSelected ? "selected" : ""}`}
+                  onClick={() => onSelectRoom(room.id)}
+                >
+                  <div className="room-pill-name">{room.name}</div>
+                  <div className="room-pill-meta">
+                    <span>Cap: {room.capacity}</span>
+                    <span>•</span>
+                    <span>{room.type}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    function TimeSlotPicker({ startTime, endTime, onChangeStart, onChangeEnd }) {
+      const timeOptions = [
+        "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
+        "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
+        "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
+        "17:00", "17:30", "18:00", "18:30", "19:00"
+      ];
+
+      return (
+        <div className="timeslot-picker">
+          <div className="time-field">
+            <label htmlFor="start-time-select">Start Time</label>
+            <select
+              id="start-time-select"
+              value={startTime}
+              onChange={(e) => onChangeStart(e.target.value)}
+            >
+              {timeOptions.slice(0, -1).map((t) => (
+                <option key={`start-${t}`} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="time-field">
+            <label htmlFor="end-time-select">End Time</label>
+            <select
+              id="end-time-select"
+              value={endTime}
+              onChange={(e) => onChangeEnd(e.target.value)}
+            >
+              {timeOptions.slice(1).map((t) => (
+                <option key={`end-${t}`} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      );
+    }
+
+    function BookingList({ room, bookings, onCancelBooking, onOpenBookingModal }) {
+      if (bookings.length === 0) {
+        return (
+          <div className="booking-list empty-state">
+            <div className="empty-icon">📅</div>
+            <h4>No Bookings for {room.name}</h4>
+            <p>This room has zero scheduled reservations for today. It is currently 100% available.</p>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={onOpenBookingModal}
+            >
+              Reserve This Room
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <div className="booking-list">
+          <div className="booking-list-header">
+            <h4>Today's Schedule ({bookings.length} reservations)</h4>
+            <button
+              type="button"
+              className="btn-primary btn-sm"
+              onClick={onOpenBookingModal}
+            >
+              + Book Slot
+            </button>
+          </div>
+          <div className="booking-cards">
+            {bookings.map((booking) => (
+              <div key={booking.id} className="booking-card">
+                <div className="booking-time-badge">
+                  {booking.startTime} – {booking.endTime}
+                </div>
+                <div className="booking-details">
+                  <div className="booking-title">{booking.title}</div>
+                  <div className="booking-user">Booked by: {booking.bookedBy}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-danger btn-sm"
+                  onClick={() => onCancelBooking(booking.id)}
+                >
+                  Cancel
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function StatusFeedback({ isLoading, errorMessage, onClearError, successMessage }) {
+      if (isLoading) {
+        return (
+          <div className="status-feedback loading-state">
+            <div className="spinner"></div>
+            <span>Verifying schedule & resource availability...</span>
+          </div>
+        );
+      }
+
+      if (errorMessage) {
+        return (
+          <div className="status-feedback error-state">
+            <div className="error-icon">⚠️</div>
+            <div className="error-content">
+              <strong>Booking Conflict / Validation Error</strong>
+              <p>{errorMessage}</p>
+            </div>
+            {onClearError && (
+              <button type="button" className="btn-close" onClick={onClearError}>
+                ✕
+              </button>
+            )}
+          </div>
+        );
+      }
+
+      if (successMessage) {
+        return (
+          <div className="status-feedback success-state">
+            <span>✓ {successMessage}</span>
+          </div>
+        );
+      }
+
+      return null;
+    }
+
+    function BookingModal({ room, isOpen, onClose, onSubmit }) {
+      const [title, setTitle] = useState("");
+      const [bookedBy, setBookedBy] = useState("");
+      const [startTime, setStartTime] = useState("09:00");
+      const [endTime, setEndTime] = useState("10:00");
+      const [localError, setLocalError] = useState("");
+
+      if (!isOpen) return null;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!title.trim()) {
+          setLocalError("Meeting title is required.");
+          return;
+        }
+        if (!bookedBy.trim()) {
+          setLocalError("Organizer name is required.");
+          return;
+        }
+
+        setLocalError("");
+        onSubmit({
+          roomId: room.id,
+          title: title.trim(),
+          bookedBy: bookedBy.trim(),
+          startTime,
+          endTime
+        });
+      };
+
+      return (
+        <div className="modal-backdrop">
+          <div className="modal-card">
+            <div className="modal-header">
+              <h3>Reserve {room.name}</h3>
+              <button type="button" className="btn-close" onClick={onClose}>
+                ✕
+              </button>
+            </div>
+
+            {localError && <div className="modal-error">{localError}</div>}
+
+            <form onSubmit={handleSubmit}>
+              <div className="form-group">
+                <label htmlFor="meeting-title">Meeting Title</label>
+                <input
+                  id="meeting-title"
+                  type="text"
+                  placeholder="e.g. Q4 Strategy Review"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="organizer-name">Booked By (Organizer)</label>
+                <input
+                  id="organizer-name"
+                  type="text"
+                  placeholder="e.g. Sarah Jenkins"
+                  value={bookedBy}
+                  onChange={(e) => setBookedBy(e.target.value)}
+                />
+              </div>
+
+              <TimeSlotPicker
+                startTime={startTime}
+                endTime={endTime}
+                onChangeStart={setStartTime}
+                onChangeEnd={setEndTime}
+              />
+
+              <div className="modal-actions">
+                <button type="button" className="btn-secondary" onClick={onClose}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-primary">
+                  Confirm Booking
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    const INITIAL_ROOMS = [
+      { id: "room-1", name: "Boardroom Alpha", capacity: 14, type: "Executive Conference" },
+      { id: "room-2", name: "Innovation Lab", capacity: 8, type: "Workshop & Brainstorming" },
+      { id: "room-3", name: "Focus Pod Beta", capacity: 2, type: "Quiet Work / 1-on-1" }
+    ];
+
+    const INITIAL_BOOKINGS = [
+      {
+        id: "bkg-101",
+        roomId: "room-1",
+        title: "Weekly Engineering Standup",
+        bookedBy: "David Chen",
+        startTime: "09:00",
+        endTime: "10:30"
+      },
+      {
+        id: "bkg-102",
+        roomId: "room-1",
+        title: "Investor Pitch Presentation",
+        bookedBy: "Elena Rostova",
+        startTime: "13:00",
+        endTime: "14:30"
+      },
+      {
+        id: "bkg-103",
+        roomId: "room-2",
+        title: "Product Design Jam",
+        bookedBy: "Marcus Thorne",
+        startTime: "10:00",
+        endTime: "12:00"
+      }
+    ];
+
+    function App() {
+      const [rooms] = useState(INITIAL_ROOMS);
+      const [selectedRoomId, setSelectedRoomId] = useState("room-1");
+      const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+      const [isLoading, setIsLoading] = useState(false);
+      const [errorMessage, setErrorMessage] = useState("");
+      const [successMessage, setSuccessMessage] = useState("");
+      const [isModalOpen, setIsModalOpen] = useState(false);
+
+      const activeRoom = rooms.find((r) => r.id === selectedRoomId) || rooms[0];
+      const activeRoomBookings = bookings
+        .filter((b) => b.roomId === selectedRoomId)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+      const handleSelectRoom = (roomId) => {
+        setSelectedRoomId(roomId);
+        setErrorMessage("");
+        setSuccessMessage("");
+      };
+
+      const handleCreateBooking = (newBookingData) => {
+        setIsLoading(true);
+        setErrorMessage("");
+        setSuccessMessage("");
+
+        setTimeout(() => {
+          const conflictCheck = checkBookingConflict(newBookingData, bookings);
+
+          if (conflictCheck.hasConflict) {
+            setIsLoading(false);
+            setErrorMessage(conflictCheck.reason);
+            return;
+          }
+
+          const createdBooking = {
+            ...newBookingData,
+            id: `bkg-${Date.now().toString(36)}`
+          };
+
+          setBookings((prev) => [...prev, createdBooking]);
+          setIsLoading(false);
+          setIsModalOpen(false);
+          setSuccessMessage(
+            `Successfully booked ${activeRoom.name} from ${createdBooking.startTime} to ${createdBooking.endTime}!`
+          );
+        }, 400);
+      };
+
+      const handleCancelBooking = (bookingId) => {
+        const bookingToCancel = bookings.find((b) => b.id === bookingId);
+        setBookings((prev) => prev.filter((b) => b.id !== bookingId));
+        setSuccessMessage(
+          bookingToCancel
+            ? `Reservation "${bookingToCancel.title}" was cancelled.`
+            : "Booking cancelled."
+        );
+      };
+
+      return (
+        <div className="scheduler-app">
+          <header className="scheduler-header">
+            <div className="header-badge">Coworking Space Management</div>
+            <h2>Resource Booking & Overlap Scheduler</h2>
+            <p>Real-time room availability with automated collision detection</p>
+          </header>
+
+          <StatusFeedback
+            isLoading={isLoading}
+            errorMessage={errorMessage}
+            onClearError={() => setErrorMessage("")}
+            successMessage={successMessage}
+          />
+
+          <div className="scheduler-layout">
+            <aside className="scheduler-sidebar">
+              <RoomSelector
+                rooms={rooms}
+                selectedRoomId={selectedRoomId}
+                onSelectRoom={handleSelectRoom}
+              />
+            </aside>
+
+            <main className="scheduler-main">
+              <div className="room-overview-banner">
+                <div>
+                  <h3>{activeRoom.name}</h3>
+                  <span className="room-meta-pill">
+                    Capacity: {activeRoom.capacity} People • {activeRoom.type}
+                  </span>
+                </div>
+                <div className="room-availability-status">
+                  {activeRoomBookings.length === 0 ? (
+                    <span className="badge-available">Available All Day</span>
+                  ) : (
+                    <span className="badge-busy">{activeRoomBookings.length} Slots Reserved</span>
+                  )}
+                </div>
+              </div>
+
+              <BookingList
+                room={activeRoom}
+                bookings={activeRoomBookings}
+                onCancelBooking={handleCancelBooking}
+                onOpenBookingModal={() => setIsModalOpen(true)}
+              />
+            </main>
+          </div>
+
+          <BookingModal
+            room={activeRoom}
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            onSubmit={handleCreateBooking}
+          />
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
