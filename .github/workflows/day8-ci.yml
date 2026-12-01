@@ -1,0 +1,42 @@
+name: Day 8 CI — Customer Support Desk
+
+on:
+  push:
+    branches: [main, day8]
+    paths:
+      - "Day 8/**"
+      - ".github/workflows/day8-ci.yml"
+  pull_request:
+    branches: [main, day8]
+    paths:
+      - "Day 8/**"
+      - ".github/workflows/day8-ci.yml"
+
+jobs:
+  lint-and-test:
+    name: Install, Lint & Test (Support Desk)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: Day 8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: "Day 8/package-lock.json"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Run automated tests
+        run: npm test

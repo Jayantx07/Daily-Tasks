@@ -1,0 +1,17 @@
+{
+  "name": "customer-support-desk",
+  "version": "1.0.0",
+  "description": "Day 8 - Customer Support Desk (ticket priority, assignment, and SLA tracking) with GitHub Actions CI",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "test": "node --test test/support-desk.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "eslint": "^9.18.0"
+  }
+}
