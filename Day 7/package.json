@@ -1,0 +1,13 @@
+{
+  "name": "food-delivery-dashboard",
+  "version": "1.0.0",
+  "description": "Day 7 - Food Delivery Dashboard (order status and delivery ETA updates) with PostgreSQL and Docker Compose",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}

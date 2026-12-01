@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Delivery Dashboard — Order Status & ETA</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem; background: #f8fafc; color: #0f172a; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .badge { padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .ok { background: #dcfce7; color: #166534; }
+    .degraded { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f1f5f9; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    button { padding: 0.35rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+    button:hover { background: #f1f5f9; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Food Delivery Dashboard</h1>
+      <p>Live order status and delivery ETA updates</p>
+    </div>
+    <span id="health-badge" class="badge">Checking DB...</span>
+  </header>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Order</th>
+        <th>Restaurant</th>
+        <th>Customer</th>
+        <th>Courier</th>
+        <th>Status</th>
+        <th>ETA (min)</th>
+        <th>Quick Update</th>
+      </tr>
+    </thead>
+    <tbody id="orders-body"></tbody>
+  </table>
+
+  <script>
+    async function refresh() {
+      const badge = document.getElementById('health-badge');
+      try {
+        const h = await fetch('/health');
+        const hData = await h.json();
+        badge.textContent = h.ok ? 'DB Connected' : 'DB Disconnected';
+        badge.className = 'badge ' + (h.ok ? 'ok' : 'degraded');
+
+        const res = await fetch('/api/orders');
+        const data = await res.json();
+        const tbody = document.getElementById('orders-body');
+        tbody.innerHTML = (data.orders || []).map(o => `
+          <tr>
+            <td><strong>${o.order_code}</strong></td>
+            <td>${o.restaurant_name}</td>
+            <td>${o.customer_name}</td>
+            <td>${o.courier_name}</td>
+            <td>${o.status}</td>
+            <td>${o.eta_minutes}</td>
+            <td>
+              <button onclick="updateOrder(${o.id}, 'OUT_FOR_DELIVERY', 10)">Dispatch (10m)</button>
+              <button onclick="updateOrder(${o.id}, 'DELIVERED', 0)">Delivered</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        badge.textContent = 'API Unreachable';
+        badge.className = 'badge degraded';
+      }
+    }
+
+    async function updateOrder(id, status, eta) {
+      await fetch('/api/orders/' + id + '/status', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, eta_minutes: eta })
+      });
+      refresh();
+    }
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
