@@ -1,0 +1,11 @@
+{
+  "name": "day9-coworking-scheduler",
+  "version": "1.0.0",
+  "description": "Coworking room scheduler with overlap prevention and Linux troubleshooting lab",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/scheduler.test.js"
+  },
+  "license": "MIT"
+}
