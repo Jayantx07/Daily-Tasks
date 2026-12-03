@@ -1,0 +1,12 @@
+{
+  "name": "day10-community-qa",
+  "version": "1.0.0",
+  "description": "Community Q&A platform with moderation, voting, accepted answers, and HTTP/CORS debugging",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/qa.test.js",
+    "debug:cors": "node scripts/debug-http.js"
+  },
+  "license": "MIT"
+}
